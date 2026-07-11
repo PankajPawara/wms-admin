@@ -45,7 +45,7 @@ const LoginPage = () => {
         </div>
       </div>
       
-      <div className="login-card-wrapper">
+      <div className="login-card-wrapper display-hidden">
         <div className="card login-card">
           <h2>Login to your account</h2>
           

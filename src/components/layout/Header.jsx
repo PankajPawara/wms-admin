@@ -1,16 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Bell, Search, User, X, LogOut, Check } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
+import api from '../../api/axios';
+import { formatTimeAgo } from '../../utils/format';
 
 const Header = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [showNotif, setShowNotif] = useState(false);
-  const [notifications, setNotifications] = useState([
-    { id: 1, text: 'New order #1029 generated', time: '5m ago' },
-    { id: 2, text: 'Inventory synced successfully', time: '1h ago' }
-  ]);
+  const [notifications, setNotifications] = useState([]);
+
+  useEffect(() => {
+    if (showNotif) {
+      api.get('/system/info')
+        .then(res => {
+          const activities = res.data?.data?.recent_activity || [];
+          const notifs = activities.slice(0, 10).map(act => ({
+            id: act._id,
+            text: `${act.user_id?.name || 'System'}: ${act.details || act.description}`,
+            time: formatTimeAgo(act.createdAt),
+          }));
+          setNotifications(notifs);
+        })
+        .catch(() => {});
+    }
+  }, [showNotif]);
 
   const clearNotifs = () => setNotifications([]);
 

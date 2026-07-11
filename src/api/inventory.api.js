@@ -1,7 +1,7 @@
 import api from './axios';
 
-export const getInventory = async ({ page = 1, limit = 50, search = '' }) => {
-  const params = { page, limit };
+export const getInventory = async ({ page = 1, limit = 25, search = '', searchBy = 'all', sortBy = 'location', sortOrder = 'asc' }) => {
+  const params = { page, limit, searchBy, sortBy, sortOrder };
   if (search) params.search = search;
   return await api.get('/inventory', { params });
 };

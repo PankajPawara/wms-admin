@@ -1,15 +1,50 @@
-import React, { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Package, ShoppingCart, Users, CheckCircle, Clock } from 'lucide-react';
+import React, { useMemo, useState, useRef } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Package, ShoppingCart, Users, CheckCircle, Clock, Upload, X } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { getSystemInfo } from '../api/system.api';
-import { getInventoryVersion } from '../api/inventory.api';
+import { getInventoryVersion, importInventory } from '../api/inventory.api';
 import { getOrders } from '../api/orders.api';
 import { getUsers } from '../api/users.api';
 import { formatTimeAgo } from '../utils/format';
+import { useToast } from '../hooks/useToast';
+import { createPortal } from 'react-dom';
 import '../styles/pages.css';
 
 const DashboardPage = () => {
+  const toast = useToast();
+  const fileInputRef = useRef(null);
+  const queryClient = useQueryClient();
+  const [pendingFile, setPendingFile] = useState(null);
+
+  const importMutation = useMutation({
+    mutationFn: importInventory,
+    onSuccess: () => {
+      toast.success('Inventory imported successfully!');
+      setPendingFile(null);
+      queryClient.invalidateQueries({ queryKey: ['inventoryVersion'] });
+      queryClient.invalidateQueries({ queryKey: ['systemInfo'] });
+    },
+    onError: (err) => {
+      const errMsg = err.response?.data?.message || err.message || 'Import failed';
+      toast.error(`Import failed: ${errMsg}`);
+      setPendingFile(null);
+    },
+  });
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPendingFile(file);
+    }
+  };
+
+  const confirmImport = () => {
+    if (pendingFile) {
+      importMutation.mutate(pendingFile);
+    }
+  };
+
   // Fetch System Info (for recent activity)
   const { data: systemRes } = useQuery({ queryKey: ['systemInfo'], queryFn: getSystemInfo });
   const recentActivity = systemRes?.data?.recent_activity || [];
@@ -52,13 +87,31 @@ const DashboardPage = () => {
     <div className="dashboard-container page-enter">
       <div className="dashboard-header">
         <h1>Dashboard Overview</h1>
-        <div className="date-picker-placeholder">
-          <select className="input-field" style={{ padding: '0.5rem 1rem', cursor: 'pointer' }} defaultValue="week">
-            <option value="today">Today</option>
-            <option value="week">This Week</option>
-            <option value="month">This Month</option>
-            <option value="year">This Year</option>
-          </select>
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            style={{ display: 'none' }} 
+            accept=".xlsx,.xls,.csv" 
+            onChange={handleFileChange} 
+          />
+          <button 
+            className="btn btn-primary" 
+            onClick={() => fileInputRef.current?.click()}
+            disabled={importMutation.isPending}
+          >
+            <Upload size={18} />
+            Import Inventory
+          </button>
+          
+          <div className="date-picker-placeholder">
+            <select className="input-field" style={{ padding: '0.5rem 1rem', cursor: 'pointer' }} defaultValue="week">
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="year">This Year</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -156,6 +209,30 @@ const DashboardPage = () => {
           </div>
         </div>
       </div>
+
+      {/* File Import Confirmation Dialog */}
+      {pendingFile && createPortal(
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+          <div className="card" style={{ width: '400px', padding: '1.5rem', animation: 'scaleUp 0.2s ease-out' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h2 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>Import Inventory File</h2>
+              <button className="icon-btn" onClick={() => setPendingFile(null)}><X size={18} /></button>
+            </div>
+            <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+              Are you sure you want to import <strong>{pendingFile.name}</strong>? This will update the inventory database and increment the global WMS version.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button className="btn btn-secondary" onClick={() => setPendingFile(null)} style={{ flex: 1 }}>
+                Cancel
+              </button>
+              <button className="btn btn-primary" onClick={confirmImport} style={{ flex: 1 }} disabled={importMutation.isPending}>
+                {importMutation.isPending ? 'Importing...' : 'Confirm Import'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };

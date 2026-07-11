@@ -16,15 +16,20 @@ const InventoryPage = () => {
 
   // Pagination states
   const [page, setPage] = useState(1);
-  const [limit] = useState(50);
+  const [limit] = useState(25);
+
+  // Search/Sort filter states
+  const [searchBy, setSearchBy] = useState('all');
+  const [sortBy, setSortBy] = useState('location');
+  const [sortOrder, setSortOrder] = useState('asc');
 
   // Edit / Delete states
   const [editingItem, setEditingItem] = useState(null);
   const [deletingItemId, setDeletingItemId] = useState(null);
 
   const { data: response, isLoading, isError } = useQuery({
-    queryKey: ['inventory', searchTerm, page, limit],
-    queryFn: () => getInventory({ search: searchTerm, page, limit }).then(res => res.data),
+    queryKey: ['inventory', searchTerm, searchBy, sortBy, sortOrder, page, limit],
+    queryFn: () => getInventory({ search: searchTerm, searchBy, sortBy, sortOrder, page, limit }).then(res => res.data),
     keepPreviousData: true,
   });
 
@@ -124,18 +129,55 @@ const InventoryPage = () => {
       </div>
 
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', alignItems: 'center' }}>
-          <form onSubmit={handleSearch} className="input-with-icon" style={{ width: '300px' }}>
-            <Search size={18} className="input-icon" />
-            <input 
-              type="text" 
-              className="input-field" 
-              placeholder="Search part no or description..." 
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-            />
-            <button type="submit" style={{display: 'none'}}>Search</button>
-          </form>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', marginBottom: '1.5rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <form onSubmit={handleSearch} className="input-with-icon" style={{ width: '220px' }}>
+              <Search size={18} className="input-icon" />
+              <input 
+                type="text" 
+                className="input-field" 
+                placeholder="Search..." 
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+              <button type="submit" style={{display: 'none'}}>Search</button>
+            </form>
+            
+            <select 
+              className="input-field"
+              style={{ width: '130px', padding: '0.375rem 0.5rem', height: '38px', borderRadius: '6px' }}
+              value={searchBy}
+              onChange={(e) => { setSearchBy(e.target.value); setPage(1); }}
+            >
+              <option value="all">All Fields</option>
+              <option value="part_no">Part No</option>
+              <option value="barcode">Barcode</option>
+              <option value="description">Description</option>
+              <option value="location">Location</option>
+            </select>
+
+            <select 
+              className="input-field"
+              style={{ width: '140px', padding: '0.375rem 0.5rem', height: '38px', borderRadius: '6px' }}
+              value={sortBy}
+              onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
+            >
+              <option value="part_no">Sort: Part No</option>
+              <option value="barcode">Sort: Barcode</option>
+              <option value="description">Sort: Description</option>
+              <option value="location">Sort: Location</option>
+            </select>
+
+            <select 
+              className="input-field"
+              style={{ width: '120px', padding: '0.375rem 0.5rem', height: '38px', borderRadius: '6px' }}
+              value={sortOrder}
+              onChange={(e) => { setSortOrder(e.target.value); setPage(1); }}
+            >
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </div>
           <span style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
             Showing {items.length} of {totalItems} items
           </span>
@@ -156,9 +198,10 @@ const InventoryPage = () => {
               <thead>
                 <tr>
                   <th>Part No</th>
-                  <th>Barcode</th>
                   <th>Description</th>
                   <th>Location</th>
+                  <th>Selling Price</th>
+                  <th>In Stock</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -166,9 +209,10 @@ const InventoryPage = () => {
                 {items.map((item) => (
                   <tr key={item._id}>
                     <td style={{ fontWeight: 500 }}>{item.part_no}</td>
-                    <td style={{ color: 'var(--color-text-secondary)' }}>{item.barcode}</td>
                     <td>{item.description}</td>
                     <td><span className="badge badge-info">{item.location}</span></td>
+                    <td style={{ fontWeight: 600 }}>₹{(item.price || 0).toFixed(2)}</td>
+                    <td style={{ fontWeight: 600, color: (item.stock || 0) > 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>{item.stock || 0}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <button 
@@ -275,7 +319,9 @@ const InventoryPage = () => {
                   part_no: editingItem.part_no,
                   barcode: editingItem.barcode,
                   location: editingItem.location,
-                  description: editingItem.description
+                  description: editingItem.description,
+                  price: editingItem.price,
+                  stock: editingItem.stock
                 }
               });
             }}>
@@ -308,6 +354,29 @@ const InventoryPage = () => {
                   onChange={(e) => setEditingItem({ ...editingItem, location: e.target.value })} 
                   required
                 />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+                <div className="form-group">
+                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}>Selling Price (₹)</label>
+                  <input 
+                    type="number" 
+                    step="0.01"
+                    className="input-field" 
+                    value={editingItem.price || 0} 
+                    onChange={(e) => setEditingItem({ ...editingItem, price: parseFloat(e.target.value) || 0 })} 
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}>In Stock</label>
+                  <input 
+                    type="number" 
+                    className="input-field" 
+                    value={editingItem.stock || 0} 
+                    onChange={(e) => setEditingItem({ ...editingItem, stock: parseInt(e.target.value, 10) || 0 })} 
+                    required
+                  />
+                </div>
               </div>
               <div className="form-group" style={{ marginBottom: '1.5rem' }}>
                 <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}>Description</label>

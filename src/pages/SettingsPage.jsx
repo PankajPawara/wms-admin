@@ -36,7 +36,14 @@ const SettingsPage = () => {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      await updateMutation.mutateAsync(formData);
+      // Only send name, mobile, and email to updateUser endpoint
+      const profileData = {
+        name: formData.name,
+        mobile: formData.mobile,
+        email: formData.email,
+      };
+      await updateMutation.mutateAsync(profileData);
+      
       if (formData.newPassword) {
         const { default: api } = await import('../api/axios');
         await api.post('/auth/change-password', {
