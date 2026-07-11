@@ -19,7 +19,7 @@ const EmployeesPage = () => {
   
   // Add Form State
   const [addFormData, setAddFormData] = useState({
-    name: '', employee_id: '', temporary_password: '', role: 'picker', mobile: '', email: '', address: ''
+    name: '', employee_id: '', temporary_password: 'Pass@1234', role: 'picker', mobile: '', email: '', address: ''
   });
 
   // Edit Form State
@@ -47,7 +47,7 @@ const EmployeesPage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       setShowAddModal(false);
-      setAddFormData({ name: '', employee_id: '', temporary_password: '', role: 'picker', mobile: '', email: '', address: '' });
+      setAddFormData({ name: '', employee_id: '', temporary_password: 'Pass@1234', role: 'picker', mobile: '', email: '', address: '' });
       toast.success('Employee profile created successfully');
     },
     onError: (err) => {
@@ -106,7 +106,7 @@ const EmployeesPage = () => {
   const isAddFormDirty = () => {
     return addFormData.name !== '' ||
            addFormData.employee_id !== '' ||
-           addFormData.temporary_password !== '' ||
+           addFormData.temporary_password !== 'Pass@1234' ||
            addFormData.mobile !== '' ||
            addFormData.email !== '' ||
            addFormData.address !== '';
@@ -145,7 +145,7 @@ const EmployeesPage = () => {
   const handleConfirmDiscard = () => {
     if (discardAction === 'add') {
       setShowAddModal(false);
-      setAddFormData({ name: '', employee_id: '', temporary_password: '', role: 'picker', mobile: '', email: '', address: '' });
+      setAddFormData({ name: '', employee_id: '', temporary_password: 'Pass@1234', role: 'picker', mobile: '', email: '', address: '' });
     } else if (discardAction === 'edit') {
       setShowEditModal(false);
     }
