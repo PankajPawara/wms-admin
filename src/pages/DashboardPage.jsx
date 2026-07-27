@@ -6,7 +6,7 @@ import { getSystemInfo } from '../api/system.api';
 import { getInventoryVersion, importInventory } from '../api/inventory.api';
 import { getOrders } from '../api/orders.api';
 import { getUsers } from '../api/users.api';
-import { formatTimeAgo } from '../utils/format';
+import { formatTimeAgo, formatDate } from '../utils/format';
 import { useToast } from '../hooks/useToast';
 import { createPortal } from 'react-dom';
 import '../styles/pages.css';
@@ -52,6 +52,7 @@ const DashboardPage = () => {
   // Fetch Inventory Version (for total count)
   const { data: invRes } = useQuery({ queryKey: ['inventoryVersion'], queryFn: getInventoryVersion });
   const totalInventory = invRes?.data?.total_products || 0;
+  const lastUpdatedDate = invRes?.data?.imported_at;
 
   // Fetch Orders
   const { data: ordersRes } = useQuery({ queryKey: ['orders'], queryFn: getOrders });
@@ -123,6 +124,7 @@ const DashboardPage = () => {
           <div className="stat-content">
             <h3>Total Inventory</h3>
             <div className="stat-value">{totalInventory.toLocaleString()}</div>
+            {lastUpdatedDate && <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Last Updated: {formatDate(lastUpdatedDate)}</div>}
           </div>
         </div>
 
