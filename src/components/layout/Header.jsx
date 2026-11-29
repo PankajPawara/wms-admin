@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Bell, Search, User, X, Check, ExternalLink, Inbox } from "lucide-react";
+import { Bell, Search, User, X, Check, ExternalLink, Inbox, Trash2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,7 @@ import api from "../../api/axios";
 import {
   getUnifiedCommunications,
   markCommunicationRead,
+  deleteCommunicationItem,
   markAllCommunicationsRead,
 } from "../../api/communications.api";
 import { formatTimeAgo } from "../../utils/format";
@@ -78,6 +79,19 @@ const Header = () => {
       navigate(`/announcements?tab=requests&requestId=${encodeURIComponent(item.id)}`);
     } else {
       navigate("/announcements");
+    }
+  };
+
+  const handleDeleteItem = async (e, item) => {
+    e.stopPropagation();
+    setActionBusyId(item.id);
+    try {
+      await deleteCommunicationItem(item.source || "notification", item.id);
+      invalidateBadges();
+    } catch (err) {
+      showTempFeedback(err?.response?.data?.message || "Failed to delete notification.", true);
+    } finally {
+      setActionBusyId(null);
     }
   };
 
@@ -298,15 +312,35 @@ const Header = () => {
                           </span>
                         )}
                       </div>
-                      <span
-                        style={{
-                          fontSize: "0.75rem",
-                          color: "var(--color-text-secondary)",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {formatTimeAgo(n.published_at)}
-                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                        <span
+                          style={{
+                            fontSize: "0.75rem",
+                            color: "var(--color-text-secondary)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {formatTimeAgo(n.published_at)}
+                        </span>
+                        <button
+                          type="button"
+                          title="Delete notification"
+                          aria-label="Delete notification"
+                          disabled={actionBusyId === n.id}
+                          onClick={(e) => handleDeleteItem(e, n)}
+                          style={{
+                            border: "none",
+                            background: "transparent",
+                            color: "var(--color-text-secondary)",
+                            cursor: "pointer",
+                            padding: "2px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
                     <strong style={{ fontSize: "0.875rem" }}>{n.title}</strong>
                     <span style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>

@@ -8,6 +8,10 @@ export const markCommunicationRead = async (source, id) => {
   return await api.post(`/communications/${source}/${id}/read`);
 };
 
+export const deleteCommunicationItem = async (source, id) => {
+  return await api.delete(`/communications/${source}/${id}`);
+};
+
 export const markAllCommunicationsRead = async () => {
   return await api.post("/communications/read-all");
 };
