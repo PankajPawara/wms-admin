@@ -358,26 +358,22 @@ const InventoryPage = () => {
                       {item.stock || 0}
                     </td>
                     <td>
-                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                      <div style={{ display: "flex", gap: "0.35rem", alignItems: "center", flexWrap: "nowrap" }}>
                         <button
-                          className="icon-btn"
-                          style={{ width: "32px", height: "32px" }}
+                          className="action-btn primary"
                           title="Edit"
                           onClick={() => setEditingItem(item)}
                         >
-                          <Edit2 size={16} />
+                          <Edit2 size={15} />
+                          <span>Edit</span>
                         </button>
                         <button
-                          className="icon-btn"
-                          style={{
-                            width: "32px",
-                            height: "32px",
-                            color: "var(--color-danger)",
-                          }}
+                          className="action-btn danger"
                           title="Delete"
                           onClick={() => setDeletingItemId(item._id)}
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={15} />
+                          <span>Delete</span>
                         </button>
                       </div>
                     </td>

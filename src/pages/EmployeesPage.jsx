@@ -487,33 +487,35 @@ const EmployeesPage = () => {
                       <div
                         style={{
                           display: "flex",
-                          gap: "0.5rem",
+                          gap: "0.35rem",
                           justifyContent: "flex-end",
+                          alignItems: "center",
+                          flexWrap: "nowrap",
                         }}
                       >
                         <button
-                          className="icon-btn"
-                          style={{ color: "var(--color-primary)" }}
+                          className="action-btn primary"
                           title="Reset Password to Pass@1234"
                           onClick={() => resetPasswordMutation.mutate(emp._id)}
                         >
-                          <KeyRound size={16} />
+                          <KeyRound size={15} />
+                          <span>Reset</span>
                         </button>
                         <button
-                          className="icon-btn"
-                          style={{ color: "var(--color-primary)" }}
+                          className="action-btn primary"
                           title="Edit Profile"
                           onClick={() => openEditModal(emp)}
                         >
-                          <Edit2 size={16} />
+                          <Edit2 size={15} />
+                          <span>Edit</span>
                         </button>
                         <button
-                          className="icon-btn"
-                          style={{ color: "var(--color-danger)" }}
+                          className="action-btn danger"
                           title="Delete User"
                           onClick={() => openDeleteModal(emp)}
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={15} />
+                          <span>Delete</span>
                         </button>
                       </div>
                     </td>

@@ -88,7 +88,12 @@ const ScanActivityPage = () => {
             <table className="table">
               <thead><tr><th>Employee</th><th>Accepted Scans</th></tr></thead>
               <tbody>
-                {byEmployee.map((e) => <tr key={e.employee_id}><td>{e.employee_id}</td><td><strong>{e.scans}</strong></td></tr>)}
+                {byEmployee.map((e) => (
+                  <tr key={e.employee_id}>
+                    <td>{e.employee_name || e.employee_id}</td>
+                    <td><strong>{e.scans}</strong></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
