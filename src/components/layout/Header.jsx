@@ -1,47 +1,50 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Bell, Search, User, X, Check, ExternalLink } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Bell, Search, User, X, Check, ExternalLink, Inbox } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
+import {
+  getUnifiedCommunications,
+  markCommunicationRead,
+  markAllCommunicationsRead,
+} from "../../api/communications.api";
 import { formatTimeAgo } from "../../utils/format";
 import { getCategoryMeta } from "../../utils/communicationStyles";
 
 const Header = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [showNotif, setShowNotif] = useState(false);
-  const [items, setItems] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [actionBusyId, setActionBusyId] = useState(null);
   const [actionFeedback, setActionFeedback] = useState(null);
 
-  const fetchNotifications = useCallback(() => {
-    api
-      .get("/communications", { params: { limit: 15 } })
-      .then((res) => {
-        const list = res.data?.data?.items || [];
-        const totalUnread = res.data?.data?.unread_count ?? list.filter((x) => !x.is_read).length;
-        setItems(list);
-        setUnreadCount(totalUnread);
-      })
-      .catch(() => {});
-  }, []);
+  const { data: feedRes, refetch } = useQuery({
+    queryKey: ["adminBadgeSummary"],
+    queryFn: () => getUnifiedCommunications({ limit: 15 }),
+    refetchInterval: 20000,
+  });
 
-  useEffect(() => {
-    fetchNotifications();
-    const timer = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(timer);
-  }, [fetchNotifications]);
+  const items = feedRes?.data?.items || [];
+  const unreadCount = feedRes?.data?.unread_count ?? items.filter((x) => !x.is_read).length;
+  const pendingRequestsCount = feedRes?.data?.pending_requests_count ?? 0;
 
   useEffect(() => {
     if (showNotif) {
-      fetchNotifications();
+      refetch();
     }
-  }, [showNotif, fetchNotifications]);
+  }, [showNotif, refetch]);
 
   const showTempFeedback = (text, isError = false) => {
     setActionFeedback({ text, isError });
     setTimeout(() => setActionFeedback(null), 3000);
+  };
+
+  const invalidateBadges = () => {
+    queryClient.invalidateQueries({ queryKey: ["adminBadgeSummary"] });
+    queryClient.invalidateQueries({ queryKey: ["adminRequests"] });
+    queryClient.invalidateQueries({ queryKey: ["adminRequestDetail"] });
   };
 
   const handleResetDecision = async (notifId, action) => {
@@ -53,7 +56,7 @@ const Header = () => {
           ? "Password reset approved (default password set). User notified."
           : "Password reset request rejected."
       );
-      fetchNotifications();
+      invalidateBadges();
     } catch (err) {
       showTempFeedback(
         err?.response?.data?.message || "Failed to update request.",
@@ -64,12 +67,27 @@ const Header = () => {
     }
   };
 
+  const handleOpenItem = async (item) => {
+    if (!item.is_read && item.source && item.id) {
+      markCommunicationRead(item.source, item.id)
+        .then(invalidateBadges)
+        .catch(() => {});
+    }
+    setShowNotif(false);
+    if (item.source === "request") {
+      navigate(`/announcements?tab=requests&requestId=${encodeURIComponent(item.id)}`);
+    } else {
+      navigate("/announcements");
+    }
+  };
+
   const clearNotifs = async () => {
     try {
-      await api.post("/communications/read-all");
-      setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
-      setUnreadCount(0);
-    } catch (_) {}
+      await markAllCommunicationsRead();
+      invalidateBadges();
+    } catch {
+      // ignore transient error
+    }
   };
 
   return (
@@ -84,14 +102,38 @@ const Header = () => {
       </div>
 
       <div className="header-actions">
+        {pendingRequestsCount > 0 && (
+          <button
+            type="button"
+            className="pending-requests-pill"
+            onClick={() => navigate("/announcements?tab=requests")}
+            title="View pending employee requests"
+          >
+            <Inbox size={14} />
+            <span>
+              {pendingRequestsCount} Pending{" "}
+              {pendingRequestsCount === 1 ? "Request" : "Requests"}
+            </span>
+          </button>
+        )}
+
         <button
+          type="button"
           className="icon-btn"
           onClick={() => setShowNotif((v) => !v)}
           style={{ position: "relative" }}
-          aria-label="Open notifications"
+          aria-label={
+            unreadCount > 0
+              ? `Open notifications (${unreadCount} unread)`
+              : "Open notifications"
+          }
         >
           <Bell size={20} />
-          {unreadCount > 0 && <span className="badge-dot"></span>}
+          {unreadCount > 0 && (
+            <span className="badge-count">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
         </button>
 
         <div
@@ -115,8 +157,8 @@ const Header = () => {
             position: "absolute",
             top: "70px",
             right: "120px",
-            width: "380px",
-            maxHeight: "500px",
+            width: "400px",
+            maxHeight: "520px",
             overflowY: "auto",
             backgroundColor: "var(--color-surface)",
             boxShadow: "var(--shadow-md)",
@@ -139,6 +181,7 @@ const Header = () => {
             </h3>
             <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
               <button
+                type="button"
                 className="icon-btn"
                 title="Open Communication Center"
                 onClick={() => {
@@ -149,6 +192,7 @@ const Header = () => {
                 <ExternalLink size={15} />
               </button>
               <button
+                type="button"
                 className="icon-btn"
                 onClick={() => setShowNotif(false)}
                 style={{ padding: 0 }}
@@ -185,36 +229,75 @@ const Header = () => {
               No communications or requests yet
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
               {items.slice(0, 15).map((n) => {
-                const isLegacyResetReq = n.source === "notification" && n.raw_category === "PASSWORD_RESET_REQUEST";
+                const isLegacyResetReq =
+                  n.source === "notification" && n.raw_category === "PASSWORD_RESET_REQUEST";
                 const canActionReset = isLegacyResetReq && !n.is_actioned;
                 const catMeta = getCategoryMeta(n.category);
                 return (
                   <div
                     key={`${n.source}-${n.id}`}
+                    onClick={() => {
+                      if (!canActionReset) handleOpenItem(n);
+                    }}
                     style={{
                       display: "flex",
                       flexDirection: "column",
                       gap: "0.35rem",
                       borderBottom: "1px solid var(--color-divider)",
-                      paddingBottom: "0.65rem",
+                      padding: "0.55rem",
+                      borderRadius: "8px",
+                      backgroundColor: n.is_read
+                        ? "transparent"
+                        : "rgba(124, 58, 237, 0.06)",
+                      cursor: canActionReset ? "default" : "pointer",
                       opacity: n.is_read ? 0.85 : 1,
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", alignItems: "center" }}>
-                      <span
-                        style={{
-                          fontSize: "0.68rem",
-                          fontWeight: 700,
-                          padding: "2px 6px",
-                          borderRadius: "999px",
-                          backgroundColor: catMeta.bg,
-                          color: catMeta.fg,
-                        }}
-                      >
-                        {catMeta.label}
-                      </span>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "0.5rem",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
+                        {!n.is_read && (
+                          <span
+                            style={{
+                              width: "7px",
+                              height: "7px",
+                              borderRadius: "50%",
+                              backgroundColor: "#ef4444",
+                            }}
+                          />
+                        )}
+                        <span
+                          style={{
+                            fontSize: "0.68rem",
+                            fontWeight: 700,
+                            padding: "2px 6px",
+                            borderRadius: "999px",
+                            backgroundColor: catMeta.bg,
+                            color: catMeta.fg,
+                          }}
+                        >
+                          {catMeta.label}
+                        </span>
+                        {!n.is_read && (
+                          <span
+                            style={{
+                              fontSize: "0.65rem",
+                              fontWeight: 700,
+                              color: "var(--color-primary)",
+                            }}
+                          >
+                            NEW
+                          </span>
+                        )}
+                      </div>
                       <span
                         style={{
                           fontSize: "0.75rem",
@@ -229,9 +312,28 @@ const Header = () => {
                     <span style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>
                       {String(n.body || "").slice(0, 140)}
                     </span>
+                    {n.source === "request" && (
+                      <span
+                        style={{
+                          fontSize: "0.72rem",
+                          color: "var(--color-primary)",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Click to open & resolve request
+                      </span>
+                    )}
                     {canActionReset && (
-                      <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.25rem" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "flex-end",
+                          gap: "0.5rem",
+                          marginTop: "0.25rem",
+                        }}
+                      >
                         <button
+                          type="button"
                           className="btn"
                           disabled={actionBusyId === n.id}
                           onClick={() => handleResetDecision(n.id, "reject")}
@@ -245,6 +347,7 @@ const Header = () => {
                           Reject
                         </button>
                         <button
+                          type="button"
                           className="btn"
                           disabled={actionBusyId === n.id}
                           onClick={() => handleResetDecision(n.id, "approve")}
@@ -260,26 +363,53 @@ const Header = () => {
                       </div>
                     )}
                     {isLegacyResetReq && n.is_actioned && (
-                      <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>
+                      <span
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "var(--color-text-secondary)",
+                          fontWeight: 600,
+                        }}
+                      >
                         Resolved ({n.metadata?.decision === "rejected" ? "Rejected" : "Approved"})
                       </span>
                     )}
                   </div>
                 );
               })}
-              <button
-                className="btn"
-                onClick={clearNotifs}
-                style={{
-                  marginTop: "0.5rem",
-                  backgroundColor: "var(--color-primary-light)",
-                  color: "var(--color-primary)",
-                  fontSize: "0.875rem",
-                  padding: "0.5rem",
-                }}
-              >
-                <Check size={14} style={{ marginRight: "0.25rem" }} /> Mark all as read
-              </button>
+              <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.4rem" }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setShowNotif(false);
+                    navigate("/announcements?tab=requests");
+                  }}
+                  style={{
+                    flex: 1,
+                    backgroundColor: "#ffe4e6",
+                    color: "#be123c",
+                    fontSize: "0.82rem",
+                    padding: "0.5rem",
+                  }}
+                >
+                  <Inbox size={14} style={{ marginRight: "0.25rem" }} />
+                  Requests{pendingRequestsCount > 0 ? ` (${pendingRequestsCount})` : ""}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={clearNotifs}
+                  style={{
+                    flex: 1,
+                    backgroundColor: "var(--color-primary-light)",
+                    color: "var(--color-primary)",
+                    fontSize: "0.82rem",
+                    padding: "0.5rem",
+                  }}
+                >
+                  <Check size={14} style={{ marginRight: "0.25rem" }} /> Mark all read
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -4,6 +4,10 @@ export const getUnifiedCommunications = async (params = {}) => {
   return await api.get("/communications", { params });
 };
 
+export const markCommunicationRead = async (source, id) => {
+  return await api.post(`/communications/${source}/${id}/read`);
+};
+
 export const markAllCommunicationsRead = async () => {
   return await api.post("/communications/read-all");
 };

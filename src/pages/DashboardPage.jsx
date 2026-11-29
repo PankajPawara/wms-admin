@@ -15,6 +15,7 @@ import {
   X,
   CheckCircle2,
   AlertTriangle,
+  Inbox,
 } from "lucide-react";
 import {
   AreaChart,
@@ -35,6 +36,7 @@ import {
 import { getUserPresence } from "../api/users.api";
 import { getScanReport } from "../api/scans.api";
 import { getAdminAnnouncements } from "../api/announcements.api";
+import { getUnifiedCommunications } from "../api/communications.api";
 import { formatTimeAgo, formatDate } from "../utils/format";
 import { useToast } from "../hooks/useToast";
 import "../styles/pages.css";
@@ -93,6 +95,14 @@ const DashboardPage = () => {
   const { data: presenceRes } = useQuery({ queryKey: ["userPresence"], queryFn: getUserPresence, refetchInterval: 30000 });
   const { data: scanRes } = useQuery({ queryKey: ["scanReport"], queryFn: () => getScanReport({ limit: 10 }) });
   const { data: noticeRes } = useQuery({ queryKey: ["adminAnnouncements"], queryFn: () => getAdminAnnouncements() });
+  const { data: badgeRes } = useQuery({
+    queryKey: ["adminBadgeSummary"],
+    queryFn: () => getUnifiedCommunications({ limit: 15 }),
+    refetchInterval: 20000,
+  });
+
+  const pendingRequestsCount = badgeRes?.data?.pending_requests_count || 0;
+  const unreadNotifCount = badgeRes?.data?.unread_count || 0;
 
   const totalInventory = invRes?.data?.total_products || 0;
   const activeVersion = invRes?.data?.version || "v0";
@@ -139,6 +149,63 @@ const DashboardPage = () => {
           </button>
         </div>
       </div>
+
+      {(pendingRequestsCount > 0 || unreadNotifCount > 0) && (
+        <div
+          className="card"
+          style={{
+            marginBottom: "1.25rem",
+            padding: "0.95rem 1.25rem",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+            backgroundColor: pendingRequestsCount > 0 ? "#fff1f2" : "#f5f3ff",
+            border: pendingRequestsCount > 0 ? "1px solid #fecdd3" : "1px solid #ddd6fe",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <div
+              style={{
+                width: "36px",
+                height: "36px",
+                borderRadius: "10px",
+                backgroundColor: pendingRequestsCount > 0 ? "#ffe4e6" : "#ede9fe",
+                color: pendingRequestsCount > 0 ? "#e11d48" : "#7c3aed",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Inbox size={18} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "#111827" }}>
+                {pendingRequestsCount > 0
+                  ? `${pendingRequestsCount} Employee ${pendingRequestsCount === 1 ? "Request" : "Requests"} awaiting action`
+                  : `${unreadNotifCount} unread ${unreadNotifCount === 1 ? "notification" : "notifications"}`}
+              </div>
+              <div style={{ fontSize: "0.78rem", color: "#4b5563" }}>
+                {unreadNotifCount > 0
+                  ? `${unreadNotifCount} total unread items in Communication Center`
+                  : "Review and respond to staff requests from the Communication Center"}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() =>
+              navigate(
+                pendingRequestsCount > 0 ? "/announcements?tab=requests" : "/announcements"
+              )
+            }
+          >
+            {pendingRequestsCount > 0 ? "Review Requests" : "Open Communications"}
+          </button>
+        </div>
+      )}
 
       <div className="stats-grid">
         <div className="card stat-card">

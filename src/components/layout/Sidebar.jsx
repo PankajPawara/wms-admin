@@ -1,5 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard,
   Users,
@@ -11,17 +12,38 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { getUnifiedCommunications } from "../../api/communications.api";
 import "./layout.css";
 
 const Sidebar = () => {
   const { user, logout } = useAuth();
   const canViewDiagnostics = ["developer", "admin"].includes(user?.role);
 
+  const { data: badgeRes } = useQuery({
+    queryKey: ["adminBadgeSummary"],
+    queryFn: () => getUnifiedCommunications({ limit: 15 }),
+    refetchInterval: 20000,
+  });
+
+  const unreadCount = badgeRes?.data?.unread_count || 0;
+  const pendingRequestsCount = badgeRes?.data?.pending_requests_count || 0;
+  const commBadgeCount = pendingRequestsCount > 0 ? pendingRequestsCount : unreadCount;
+
   const navItems = [
     { name: "Dashboard", path: "/", icon: <LayoutDashboard size={20} /> },
     { name: "Inventory", path: "/inventory", icon: <Package size={20} /> },
     { name: "Employees", path: "/employees", icon: <Users size={20} /> },
-    { name: "Communications", path: "/announcements", icon: <Megaphone size={20} /> },
+    {
+      name: "Communications",
+      path: "/announcements",
+      icon: <Megaphone size={20} />,
+      badge: commBadgeCount,
+      urgent: pendingRequestsCount > 0,
+      badgeTitle:
+        pendingRequestsCount > 0
+          ? `${pendingRequestsCount} pending requests · ${unreadCount} unread`
+          : `${unreadCount} unread notifications`,
+    },
     { name: "Scan Activity", path: "/scan-activity", icon: <QrCode size={20} /> },
     ...(canViewDiagnostics
       ? [{ name: "Diagnostics", path: "/diagnostics", icon: <Activity size={20} /> }]
@@ -62,9 +84,18 @@ const Sidebar = () => {
             to={item.path}
             end={item.path === "/"}
             className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+            title={item.badge > 0 ? item.badgeTitle : undefined}
           >
             {item.icon}
             <span>{item.name}</span>
+            {item.badge > 0 && (
+              <span
+                className={`nav-badge ${item.urgent ? "urgent" : "primary"}`}
+                aria-label={item.badgeTitle}
+              >
+                {item.badge > 99 ? "99+" : item.badge}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

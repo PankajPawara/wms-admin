@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -47,8 +48,12 @@ const toLocalDatetimeInputValue = (isoOrDate) => {
 const AnnouncementsPage = () => {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState("communications"); // 'communications' | 'requests'
+  const initialTab = searchParams.get("tab") === "requests" ? "requests" : "communications";
+  const initialReqId = searchParams.get("requestId") || null;
+
+  const [activeTab, setActiveTab] = useState(initialTab); // 'communications' | 'requests'
   const [statusFilter, setStatusFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
@@ -76,10 +81,22 @@ const AnnouncementsPage = () => {
     send_push: true,
   });
 
-  const [activeRequestId, setActiveRequestId] = useState(null);
+  const [activeRequestId, setActiveRequestId] = useState(initialReqId);
   const [replyMessage, setReplyMessage] = useState("");
   const [replyStatus, setReplyStatus] = useState("responded");
   const [approveResetPass, setApproveResetPass] = useState(false);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    const reqParam = searchParams.get("requestId");
+    if (tabParam === "requests") {
+      setActiveTab("requests");
+    }
+    if (reqParam) {
+      setActiveTab("requests");
+      setActiveRequestId(reqParam);
+    }
+  }, [searchParams]);
 
   const { data: res, isLoading } = useQuery({
     queryKey: ["adminAnnouncements", statusFilter, categoryFilter, priorityFilter, visibilityFilter],
@@ -105,7 +122,7 @@ const AnnouncementsPage = () => {
         request_type: reqTypeFilter,
         q: reqSearch,
       }),
-    enabled: activeTab === "requests",
+    refetchInterval: 20000,
   });
 
   const { data: reqDetailRes, isLoading: reqDetailLoading } = useQuery({
@@ -119,12 +136,23 @@ const AnnouncementsPage = () => {
     (u) => u.status !== "inactive"
   );
   const requestItems = reqRes?.data?.items || [];
+  const pendingReqCount = reqRes?.data?.pending_count ?? requestItems.filter((r) => ["new", "in_review"].includes(r.status)).length;
+  const unreadReqCount = reqRes?.data?.unread_count ?? requestItems.filter((r) => !r.is_read).length;
+  const tabReqBadgeCount = pendingReqCount > 0 ? pendingReqCount : unreadReqCount;
   const activeRequest = reqDetailRes?.data?.item || null;
+
+  useEffect(() => {
+    if (activeRequest?._id) {
+      queryClient.invalidateQueries({ queryKey: ["adminBadgeSummary"] });
+      queryClient.invalidateQueries({ queryKey: ["adminRequests"] });
+    }
+  }, [activeRequest?._id, queryClient]);
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ["adminAnnouncements"] });
     queryClient.invalidateQueries({ queryKey: ["adminRequests"] });
     queryClient.invalidateQueries({ queryKey: ["adminRequestDetail"] });
+    queryClient.invalidateQueries({ queryKey: ["adminBadgeSummary"] });
   };
 
   const createMut = useMutation({
@@ -310,17 +338,45 @@ const AnnouncementsPage = () => {
         <button
           type="button"
           className={`btn ${activeTab === "communications" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("communications")}
+          onClick={() => {
+            setActiveTab("communications");
+            setSearchParams({});
+          }}
         >
           Communications & Schedules
         </button>
         <button
           type="button"
           className={`btn ${activeTab === "requests" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("requests")}
+          onClick={() => {
+            setActiveTab("requests");
+            setSearchParams({ tab: "requests" });
+          }}
+          style={{ position: "relative" }}
         >
           <MessageSquare size={16} />
           Employee Requests Inbox
+          {tabReqBadgeCount > 0 && (
+            <span
+              style={{
+                marginLeft: "0.35rem",
+                minWidth: "20px",
+                height: "20px",
+                padding: "0 6px",
+                borderRadius: "999px",
+                backgroundColor: activeTab === "requests" ? "#ffffff" : "#e11d48",
+                color: activeTab === "requests" ? "var(--color-primary)" : "#ffffff",
+                fontSize: "0.72rem",
+                fontWeight: 700,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                lineHeight: 1,
+              }}
+            >
+              {tabReqBadgeCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -539,7 +595,12 @@ const AnnouncementsPage = () => {
                     style={{
                       padding: "1rem",
                       borderRadius: "10px",
-                      border: "1px solid var(--color-border)",
+                      border: !req.is_read
+                        ? "1.5px solid var(--color-primary)"
+                        : "1px solid var(--color-border)",
+                      backgroundColor: !req.is_read
+                        ? "rgba(124, 58, 237, 0.04)"
+                        : "transparent",
                       display: "flex",
                       justifyContent: "space-between",
                       gap: "1rem",
@@ -549,6 +610,11 @@ const AnnouncementsPage = () => {
                   >
                     <div style={{ flex: 1, minWidth: "250px" }}>
                       <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center", marginBottom: "0.3rem" }}>
+                        {!req.is_read && (
+                          <span className="badge" style={{ backgroundColor: "#e11d48", color: "#ffffff" }}>
+                            NEW
+                          </span>
+                        )}
                         <span className="badge" style={{ backgroundColor: st.bg, color: st.fg }}>
                           {st.label}
                         </span>
