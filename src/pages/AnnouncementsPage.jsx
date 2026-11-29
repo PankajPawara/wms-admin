@@ -909,7 +909,13 @@ const AnnouncementsPage = () => {
                       <input
                         type="checkbox"
                         checked={approveResetPass}
-                        onChange={(e) => setApproveResetPass(e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setApproveResetPass(checked);
+                          if (checked && (replyStatus === "new" || replyStatus === "responded")) {
+                            setReplyStatus("resolved");
+                          }
+                        }}
                       />
                       Reset user&apos;s password to default (Pass@1234) and require change on login
                     </label>
