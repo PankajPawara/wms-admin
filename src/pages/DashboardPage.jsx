@@ -38,6 +38,7 @@ import { getScanReport } from "../api/scans.api";
 import { getAdminAnnouncements } from "../api/announcements.api";
 import { getUnifiedCommunications } from "../api/communications.api";
 import { formatTimeAgo, formatDate } from "../utils/format";
+import { useIstDayKey } from "../utils/istPeriod";
 import { useToast } from "../hooks/useToast";
 import "../styles/pages.css";
 
@@ -89,11 +90,12 @@ const DashboardPage = () => {
     }
   };
 
+  const istDayKey = useIstDayKey();
   const { data: systemRes } = useQuery({ queryKey: ["systemInfo"], queryFn: getSystemInfo });
   const { data: invRes } = useQuery({ queryKey: ["inventoryVersion"], queryFn: getInventoryVersion });
   const { data: uploadsRes } = useQuery({ queryKey: ["uploadHistory"], queryFn: () => getUploadHistory(5) });
   const { data: presenceRes } = useQuery({ queryKey: ["userPresence"], queryFn: getUserPresence, refetchInterval: 30000 });
-  const { data: scanRes } = useQuery({ queryKey: ["scanReport"], queryFn: () => getScanReport({ limit: 10 }) });
+  const { data: scanRes } = useQuery({ queryKey: ["scanReport", istDayKey], queryFn: () => getScanReport({ limit: 10 }), refetchInterval: 30000 });
   const { data: noticeRes } = useQuery({ queryKey: ["adminAnnouncements"], queryFn: () => getAdminAnnouncements() });
   const { data: badgeRes } = useQuery({
     queryKey: ["adminBadgeSummary"],

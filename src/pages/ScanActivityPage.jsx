@@ -4,16 +4,19 @@ import { QrCode, Download, Loader2, Search } from "lucide-react";
 import { getScanReport } from "../api/scans.api";
 import api from "../api/axios";
 import { formatDate } from "../utils/format";
+import { useIstDayKey } from "../utils/istPeriod";
 import { useToast } from "../hooks/useToast";
 import "../styles/pages.css";
 
 const ScanActivityPage = () => {
   const toast = useToast();
+  const istDayKey = useIstDayKey();
   const [filters, setFilters] = useState({ employee_id: "", part_no: "", start_date: "", end_date: "" });
 
   const { data: res, isLoading } = useQuery({
-    queryKey: ["scanActivityReport", filters],
+    queryKey: ["scanActivityReport", istDayKey, filters],
     queryFn: () => getScanReport(filters),
+    refetchInterval: 30000,
   });
 
   const report = res?.data || {};
