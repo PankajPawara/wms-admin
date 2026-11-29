@@ -47,10 +47,7 @@ const LoginPage = () => {
     <main className="login-container">
       <div className="login-background">
         <div className="logo-container">
-          <div
-            className="logo-icon-wrapper"
-            style={{ backgroundColor: "#ffffff", padding: "12px", borderRadius: "18px" }}
-          >
+          <div className="logo-icon-wrapper">
             <img
               src="/honda_logo.png"
               alt="TULSI SPARE Logo"
@@ -58,7 +55,11 @@ const LoginPage = () => {
             />
           </div>
           <h1>TULSI SPARE</h1>
-          <p>Admin Portal</p>
+          <div className="logo-tagline">
+            <span className="logo-tagline-line" aria-hidden="true" />
+            <span>Admin Portal</span>
+            <span className="logo-tagline-line" aria-hidden="true" />
+          </div>
         </div>
       </div>
 
