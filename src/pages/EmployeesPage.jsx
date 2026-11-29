@@ -13,8 +13,11 @@ import {
   User,
   UserCheck,
   ArrowUpDown,
+  KeyRound,
+  Wifi,
 } from "lucide-react";
-import { getUsers, createUser, updateUser, deleteUser } from "../api/users.api";
+import { getUsers, createUser, updateUser, deleteUser, resetUserPassword } from "../api/users.api";
+import { formatTimeAgo } from "../utils/format";
 import { useToast } from "../hooks/useToast";
 import "../styles/pages.css";
 
@@ -112,6 +115,15 @@ const EmployeesPage = () => {
         err.response?.data?.message || err.message || "Unknown error";
       toast.error(`Update failed: ${errMsg}`);
     },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: resetUserPassword,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      toast.success("Password reset to Pass@1234 (first-login change enforced)");
+    },
+    onError: (err) => toast.error(err.message || "Reset failed"),
   });
 
   // Delete Mutation
@@ -444,6 +456,7 @@ const EmployeesPage = () => {
                   <th>Employee ID</th>
                   <th>Name</th>
                   <th>Role</th>
+                  <th>Presence</th>
                   <th>Status</th>
                   <th style={{ textAlign: "right" }}>Actions</th>
                 </tr>
@@ -453,7 +466,16 @@ const EmployeesPage = () => {
                   <tr key={emp._id}>
                     <td style={{ fontWeight: 500 }}>{emp.employee_id}</td>
                     <td>{emp.name}</td>
-                    <td style={{ textTransform: "capitalize" }}>{emp.role}</td>
+                    <td style={{ textTransform: "capitalize" }}>{String(emp.role || "").replace("_", " ")}</td>
+                    <td>
+                      {emp.is_online ? (
+                        <span className="badge badge-success"><Wifi size={12} /> Online</span>
+                      ) : emp.last_seen_at ? (
+                        <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)" }}>{formatTimeAgo(emp.last_seen_at)}</span>
+                      ) : (
+                        <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)" }}>Never</span>
+                      )}
+                    </td>
                     <td>
                       {emp.status === "active" ? (
                         <span className="badge badge-success">Active</span>
@@ -469,6 +491,14 @@ const EmployeesPage = () => {
                           justifyContent: "flex-end",
                         }}
                       >
+                        <button
+                          className="icon-btn"
+                          style={{ color: "var(--color-primary)" }}
+                          title="Reset Password to Pass@1234"
+                          onClick={() => resetPasswordMutation.mutate(emp._id)}
+                        >
+                          <KeyRound size={16} />
+                        </button>
                         <button
                           className="icon-btn"
                           style={{ color: "var(--color-primary)" }}
@@ -693,8 +723,9 @@ const EmployeesPage = () => {
                   >
                     <option value="picker">Picker</option>
                     <option value="checker">Checker</option>
+                    <option value="stock_manager">Stock Manager</option>
+                    <option value="acting_admin">Acting Admin</option>
                     <option value="admin">Admin</option>
-                    <option value="employee">Employee (Generic)</option>
                   </select>
                 </div>
                 <button
@@ -889,8 +920,9 @@ const EmployeesPage = () => {
                   >
                     <option value="picker">Picker</option>
                     <option value="checker">Checker</option>
+                    <option value="stock_manager">Stock Manager</option>
+                    <option value="acting_admin">Acting Admin</option>
                     <option value="admin">Admin</option>
-                    <option value="employee">Employee (Generic)</option>
                   </select>
                 </div>
                 <div>
@@ -1113,6 +1145,9 @@ const EmployeesPage = () => {
                   border: "1px solid var(--color-border)",
                 }}
               >
+                <div style={{ marginBottom: "0.5rem" }}>
+                  <strong>Username:</strong> {newUserCredentials.name}
+                </div>
                 <div style={{ marginBottom: "0.5rem" }}>
                   <strong>Employee ID:</strong> {newUserCredentials.employee_id}
                 </div>

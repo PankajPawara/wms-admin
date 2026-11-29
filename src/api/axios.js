@@ -1,30 +1,38 @@
-import axios from 'axios';
+import axios from "axios";
+
+let lastApiActivityAt = 0;
+
+export const getLastApiActivityAt = () => lastApiActivityAt;
 
 const api = axios.create({
-  // baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: import.meta.env.VITE_API_BASE_URL || "https://wms-backend-sb54.onrender.com/api",
+  timeout: 60000,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
+    "X-Client-Platform": "Web",
   },
 });
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('wms_admin_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-}, (error) => {
-  return Promise.reject(error);
-});
+api.interceptors.request.use(
+  (config) => {
+    lastApiActivityAt = Date.now();
+    const token = localStorage.getItem("wms_admin_token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 api.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    lastApiActivityAt = Date.now();
+    return response.data;
+  },
   (error) => {
-    // Optionally handle global errors like 401 redirect to login here
     if (error.response?.status === 401) {
-      localStorage.removeItem('wms_admin_token');
-      // window.location.href = '/login'; // Let AuthContext handle it
+      localStorage.removeItem("wms_admin_token");
     }
     return Promise.reject(error.response?.data || error);
   }
