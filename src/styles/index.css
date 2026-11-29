@@ -102,6 +102,70 @@ button {
   }
 }
 
+.spin {
+  animation: spinRotate 0.9s linear infinite;
+}
+
+@keyframes spinRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.route-progress-track {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background-color: var(--color-primary-light);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.route-progress-bar {
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--color-primary), var(--color-primary-dark));
+  border-radius: 999px;
+  animation: routeProgressSlide 1.1s ease-in-out infinite;
+}
+
+@keyframes routeProgressSlide {
+  0% {
+    left: -45%;
+  }
+  100% {
+    left: 105%;
+  }
+}
+
+.skeleton-block {
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-border) 25%,
+    color-mix(in srgb, var(--color-primary) 12%, var(--color-border)) 50%,
+    var(--color-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 /* Custom Scrollbars to avoid sharp corners */
 ::-webkit-scrollbar {
   width: 8px;

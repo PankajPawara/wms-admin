@@ -5,26 +5,22 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 
 import PageLayout from "./components/layout/PageLayout";
+import PageLoadingScreen from "./components/layout/PageLoadingScreen";
 import RoleRoute from "./components/layout/RoleRoute";
 import LoginPage from "./pages/LoginPage";
+import { getRouteLoader } from "./utils/routeLoaders";
 
-const DashboardPage = lazy(() => import("./pages/DashboardPage"));
-const InventoryPage = lazy(() => import("./pages/InventoryPage"));
-const EmployeesPage = lazy(() => import("./pages/EmployeesPage"));
-const AnnouncementsPage = lazy(() => import("./pages/AnnouncementsPage"));
-const ScanActivityPage = lazy(() => import("./pages/ScanActivityPage"));
-const DiagnosticsPage = lazy(() => import("./pages/DiagnosticsPage"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
-
-const RouteFallback = () => (
-  <div style={{ padding: "2rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
-    Loading view...
-  </div>
-);
+const DashboardPage = lazy(getRouteLoader("/"));
+const InventoryPage = lazy(getRouteLoader("/inventory"));
+const EmployeesPage = lazy(getRouteLoader("/employees"));
+const AnnouncementsPage = lazy(getRouteLoader("/announcements"));
+const ScanActivityPage = lazy(getRouteLoader("/scan-activity"));
+const DiagnosticsPage = lazy(getRouteLoader("/diagnostics"));
+const SettingsPage = lazy(getRouteLoader("/settings"));
 
 const AppRoutes = () => {
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <Suspense fallback={<PageLoadingScreen fullScreen />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route

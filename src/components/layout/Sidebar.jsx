@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { getUnifiedCommunications } from "../../api/communications.api";
+import { prefetchRoute } from "../../utils/routeLoaders";
 import "./layout.css";
 
 const Sidebar = () => {
@@ -85,6 +86,8 @@ const Sidebar = () => {
             end={item.path === "/"}
             className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
             title={item.badge > 0 ? item.badgeTitle : undefined}
+            onMouseEnter={() => prefetchRoute(item.path)}
+            onFocus={() => prefetchRoute(item.path)}
           >
             {item.icon}
             <span>{item.name}</span>
