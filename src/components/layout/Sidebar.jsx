@@ -21,7 +21,7 @@ const Sidebar = () => {
     { name: "Dashboard", path: "/", icon: <LayoutDashboard size={20} /> },
     { name: "Inventory", path: "/inventory", icon: <Package size={20} /> },
     { name: "Employees", path: "/employees", icon: <Users size={20} /> },
-    { name: "Announcements", path: "/announcements", icon: <Megaphone size={20} /> },
+    { name: "Communications", path: "/announcements", icon: <Megaphone size={20} /> },
     { name: "Scan Activity", path: "/scan-activity", icon: <QrCode size={20} /> },
     ...(canViewDiagnostics
       ? [{ name: "Diagnostics", path: "/diagnostics", icon: <Activity size={20} /> }]

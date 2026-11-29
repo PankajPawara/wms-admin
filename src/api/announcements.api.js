@@ -16,6 +16,10 @@ export const publishAnnouncement = async ({ id, send_push = false }) => {
   return await api.post(`/announcements/${id}/publish`, { send_push });
 };
 
+export const cancelAnnouncement = async (id) => {
+  return await api.post(`/announcements/${id}/cancel`);
+};
+
 export const archiveAnnouncement = async (id) => {
   return await api.post(`/announcements/${id}/archive`);
 };
